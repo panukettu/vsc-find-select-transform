@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 
 import { DisableKeyBindings } from "./commands/commands.general";
+import { createJumpCommands } from "./commands/commands.jump";
 import * as Motions from "./commands/commands.motions";
 import * as Transforms from "./commands/commands.transform";
 import { EXTENSION_ID } from "./config/config.common";
 import { transform } from "./handlers/handler.ext";
 import { motion } from "./handlers/handler.motions";
+import { JumpController } from "./jump/controller";
 import { createState } from "./state/state";
 import type { ExtMotionArgs, ExtTransformArgs, TFilter, Transform } from "./types";
 import { openLocation } from "./utils/utils";
@@ -17,9 +19,12 @@ import { openLocation } from "./utils/utils";
 export function activate(ctx: vscode.ExtensionContext) {
   const channel = vscode.window.createOutputChannel(EXTENSION_ID, { log: true });
   const state = createState({ ctx, channel });
+  const jump = new JumpController((active) => state.setContext("jumpActive", active));
+  ctx.subscriptions.push(jump);
   state.registerCommands(
     ...Object.values(Transforms),
     ...Object.values(Motions),
+    ...createJumpCommands(jump),
     DisableKeyBindings,
   );
 
@@ -55,6 +60,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       isReady: !!state.prev.transpile?.js,
       transforms: state.transforms.labels,
       isTranspiling: !!state.pendingTranspile,
+      /** True while the jump motion is waiting for input. */
+      isJumping: jump.active,
       prev: state.prev,
       config: state.config,
     }),

@@ -51,6 +51,27 @@ All settings are prefixed with `find-select-transform.`.
 | `search.jumpInputThreshold`  | `2`     | Jump once the input is this long                                  |
 | `search.jumpSelection`       | `input` | `input`, `first-input`, `first-word`, `words`, `start`, `end`     |
 
+### Jump
+
+`alt+j` (backward: `alt+shift+j`), then type in the editor: matches highlight as you type and the cursor jumps to the start of the match as soon as only one remains. Smart-case: any uppercase makes it exact.
+
+| Key                 | While jumping                                      |
+| ------------------- | -------------------------------------------------- |
+| `Tab` / `Shift+Tab` | cycle the active match                             |
+| `Enter`             | jump to the active match                           |
+| `Shift+Enter`       | extend the selection to the active match           |
+| `Backspace`         | drop the last character; on an empty query cancels |
+| `Escape`            | cancel (so do clicks and cursor moves)             |
+
+| Setting       | Default  | Effect                                                                                               |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `jump.mode`   | `auto`   | `auto`: visible lines first, whole file if none; `full`: whole file; `directional`: visible, one way |
+| `jump.reveal` | `center` | `center` or `centerIfOutsideViewport`                                                                |
+
+Colors: `findSelectTransform.jumpMatchBackground`, `findSelectTransform.jumpPrimaryMatchBackground`, `findSelectTransform.jumpPrimaryMatchBorder`.
+
+Typed characters are captured by overriding the `type` command only while jumping. If another extension owns `type` (e.g. Vim), the query is read from an input box instead.
+
 ## Transforms
 
 ### Transforms file

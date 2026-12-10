@@ -1,7 +1,7 @@
 {
   "name": "find-select-transform",
   "displayName": "Find Select Transform",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Find, select and transform text with motions and your own TypeScript or RegExp transforms",
   "categories": [
     "Other"
@@ -266,6 +266,30 @@
             ]
           },
           "description": "Which transforms run for which file extension: { ext: [names] } or { ext: { cursor: [names], range: [names] } }. 'cursor' is used by the cursor line commands, 'range' by the selection and file commands. '*' applies to extensions without an entry of their own."
+        },
+        "find-select-transform.jump.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "full",
+            "directional"
+          ],
+          "enumDescriptions": [
+            "Visible viewport in both directions, nearest first; falls back to the whole file when nothing is visible.",
+            "Whole file in both directions, nearest first.",
+            "Forward (or backward) from the cursor within the visible viewport."
+          ],
+          "default": "auto",
+          "description": "Jump motion (alt+j) search scope. Matching is smart-case: all-lowercase is case-insensitive, any uppercase is exact."
+        },
+        "find-select-transform.jump.reveal": {
+          "type": "string",
+          "enum": [
+            "center",
+            "centerIfOutsideViewport"
+          ],
+          "default": "center",
+          "description": "How the editor scrolls to the jump target (and to the active match while cycling with Tab)."
         }
       }
     },
@@ -369,6 +393,46 @@
         "command": "find-select-transform.transform.undoAtCursor",
         "key": "alt+t alt+z",
         "when": "!find-select-transform.keysDisabled && editorFocus"
+      },
+      {
+        "command": "find-select-transform.jump.forward",
+        "key": "alt+j",
+        "when": "!find-select-transform.keysDisabled && editorTextFocus"
+      },
+      {
+        "command": "find-select-transform.jump.backward",
+        "key": "alt+shift+j",
+        "when": "!find-select-transform.keysDisabled && editorTextFocus"
+      },
+      {
+        "command": "find-select-transform.jump.cancel",
+        "key": "escape",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.accept",
+        "key": "enter",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.acceptExtend",
+        "key": "shift+enter",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.next",
+        "key": "tab",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.previous",
+        "key": "shift+tab",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.backspace",
+        "key": "backspace",
+        "when": "editorTextFocus && find-select-transform.jumpActive"
       }
     ],
     "commands": [
@@ -477,6 +541,73 @@
         "command": "find-select-transform.motion.repeatForward",
         "title": "find-select-transform: Motion Repeat Forward",
         "enablement": "find-select-transform.ctx.hasPreviousMotion"
+      },
+      {
+        "command": "find-select-transform.jump.forward",
+        "title": "find-select-transform: Jump Forward"
+      },
+      {
+        "command": "find-select-transform.jump.backward",
+        "title": "find-select-transform: Jump Backward"
+      },
+      {
+        "command": "find-select-transform.jump.cancel",
+        "title": "find-select-transform: Jump Cancel",
+        "enablement": "find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.accept",
+        "title": "find-select-transform: Jump To Active Match",
+        "enablement": "find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.acceptExtend",
+        "title": "find-select-transform: Jump Extend Selection To Active Match",
+        "enablement": "find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.next",
+        "title": "find-select-transform: Jump Next Match",
+        "enablement": "find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.previous",
+        "title": "find-select-transform: Jump Previous Match",
+        "enablement": "find-select-transform.jumpActive"
+      },
+      {
+        "command": "find-select-transform.jump.backspace",
+        "title": "find-select-transform: Jump Delete Last Query Character",
+        "enablement": "find-select-transform.jumpActive"
+      }
+    ],
+    "colors": [
+      {
+        "id": "findSelectTransform.jumpMatchBackground",
+        "description": "Background of jump match candidates.",
+        "defaults": {
+          "dark": "editor.findMatchHighlightBackground",
+          "light": "editor.findMatchHighlightBackground",
+          "highContrast": "editor.findMatchHighlightBackground"
+        }
+      },
+      {
+        "id": "findSelectTransform.jumpPrimaryMatchBackground",
+        "description": "Background of the active jump match (Enter target).",
+        "defaults": {
+          "dark": "editor.findMatchBackground",
+          "light": "editor.findMatchBackground",
+          "highContrast": "editor.findMatchBackground"
+        }
+      },
+      {
+        "id": "findSelectTransform.jumpPrimaryMatchBorder",
+        "description": "Border of the active jump match.",
+        "defaults": {
+          "dark": "focusBorder",
+          "light": "focusBorder",
+          "highContrast": "focusBorder"
+        }
       }
     ]
   },

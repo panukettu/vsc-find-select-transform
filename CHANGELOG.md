@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0]
+
+### Added
+
+- Jump motion (`alt+j`, backward `alt+shift+j`): type in the editor until one match remains and the cursor jumps there. `Tab`/`Shift+Tab` cycle, `Enter` jumps, `Shift+Enter` extends the selection. Settings `jump.mode` and `jump.reveal`.
+
 ## [0.2.0]
 
 ### Fixed
