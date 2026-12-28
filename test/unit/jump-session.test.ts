@@ -53,13 +53,15 @@ describe("session", () => {
     expect(accept(startState("forward", "auto"))).toEqual({ kind: "cancel" });
   });
 
-  test("status text mirrors panqe's pill", () => {
-    expect(statusText(startState("forward", "auto"))).toBe("jump › type to jump…");
-    expect(statusText(startState("backward", "directional"))).toBe("T ‹ type to jump…");
-    expect(statusText(startState("forward", "full"))).toBe("jump (file) › type to jump…");
+  test("status text stays compact", () => {
+    expect(statusText(startState("forward", "auto"))).toBe("›");
+    expect(statusText(startState("backward", "directional"))).toBe("‹");
+    expect(statusText(startState("forward", "full"))).toBe("»");
     const s = update(typeText(startState("forward", "auto"), "ba", ctx()));
-    expect(statusText(s)).toBe("jump › ba  1/2");
+    expect(statusText(s)).toBe("› ba 1/2");
     const none = update(typeText(startState("forward", "auto"), "zz", ctx()));
-    expect(statusText(none)).toBe("jump (file) › zz  no match");
+    expect(statusText(none)).toBe("» zz 0/0");
+    const long = update(typeText(startState("forward", "auto"), "abcdefghijklmnop", ctx()));
+    expect(statusText(long)).toBe("» …fghijklmnop 0/0");
   });
 });

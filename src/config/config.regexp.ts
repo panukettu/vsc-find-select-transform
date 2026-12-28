@@ -1,5 +1,5 @@
 import type { RegExpTransform } from "../types";
-import { Warning } from "../utils/errors";
+import { errorMessage, Warning } from "../utils/errors";
 import { settings } from "./config.common";
 
 export type RegExpConfig = {
@@ -33,11 +33,19 @@ export function getRegexpTransforms(): RegExpTransform[] {
       flags: rootFlags,
       transforms: item.transforms.map(([matcher, replacer, flags]) => {
         const transformFlags = getRegexpFlags(flags, rootFlags);
-        return { matcher: new RegExp(matcher, transformFlags), replacer, flags: transformFlags };
+        return { matcher: toMatcher(id, matcher, transformFlags), replacer, flags: transformFlags };
       }),
       additionalValues: item.additionalValues,
     } satisfies RegExpTransform;
   });
+}
+
+function toMatcher(id: string, matcher: string, flags: string) {
+  try {
+    return new RegExp(matcher, flags);
+  } catch (e) {
+    throw new Warning(`[transform.regexp] "${id}": ${errorMessage(e)}`);
+  }
 }
 
 export function getRegexpFlags(item?: unknown, fallback = "gm") {

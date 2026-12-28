@@ -35,6 +35,8 @@ import { ExtensionStateBase } from "./base";
 
 export type TState = InstanceType<typeof State>;
 
+const STATUS_ICON = "$(replace-all)";
+
 const shared = {
   current: undefined as State | undefined,
   pendingTranspile: null as Promise<Transpilation | undefined> | null,
@@ -66,16 +68,19 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
     this.loadRegexpTransforms();
 
     this.watch("onDidChangeActiveTextEditor", (editor) => {
-      this.updateConfig({ document: editor?.document });
+      const prev = this.config;
+      const next = this.updateConfig({ document: editor?.document });
+      // `<root>` follows the workspace folder of the active file. VS Code reports no editor while switching.
+      if (editor && prev.transform.src !== next.transform.src) this.reloadSource();
     });
+    ctx.subscriptions.push({ dispose: () => clearTimeout(this.flashTimer) });
 
     this.watch("onDidChangeConfiguration", (e) => {
       const prev = this.config;
       const next = this.updateConfig({ regexp: true });
       const srcChanged = prev.transform.src !== next.transform.src;
-      if (srcChanged || e.affectsConfiguration(`${EXTENSION_ID}.transform.watch`))
-        this.syncWatcher();
-      if (srcChanged) void this.transpile();
+      if (srcChanged) this.reloadSource();
+      else if (e.affectsConfiguration(`${EXTENSION_ID}.transform.watch`)) this.syncWatcher();
     });
 
     void this.transpile().then(() => this.syncWatcher());
@@ -144,6 +149,11 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
     }
   }
 
+  private reloadSource() {
+    this.syncWatcher();
+    void this.transpile();
+  }
+
   private syncWatcher() {
     this.dispose("fs:");
     if (this.config.transform.watch)
@@ -202,6 +212,7 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
       transforms: await this.getActiveTransforms(config),
       type: config.type,
     };
+    if (!result.transforms.length) return; // The quick pick was dismissed.
 
     result.editCount = await this.runTransforms(
       result.transforms,
@@ -220,31 +231,27 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
     if (this.pendingTranspile) await this.pendingTranspile;
 
     const transforms = this.getAvailableTransforms({ filter: pick ? "all" : type });
-    if (pick) transforms.filtered = await quickPickTransforms(transforms.filtered);
 
     if (!transforms.filtered.length) {
       const ext = this.config.transform.associations.ext;
       throw new Warning(
         transforms.all.length
           ? `No transforms associated with ${ext ? `.${ext}` : "this"} files for ${type} commands. Configure "${EXTENSION_ID}.transform.associations" or use a "... With" command.`
-          : `No transforms available. Check the ${EXTENSION_ID} output for transpile errors.`,
+          : this.hasTransformsFile
+            ? `No transforms available. Check the ${EXTENSION_ID} output for transpile errors.`
+            : 'No transforms file. Run "Transpile Transforms File" to create an example.',
       );
     }
-    return transforms.filtered;
+    return pick ? quickPickTransforms(transforms.filtered) : transforms.filtered;
   }
 
   private onTransformsFinished(result: ExecTransformsResult) {
-    if (!result.editCount) {
-      this.setStatus({ text: "nothing to transform" });
-      setTimeout(() => this.refreshStatus(), 2000);
-      return result;
-    }
-
-    this.setStatus({
-      text: `applied ${result.editCount} edit${result.editCount === 1 ? "" : "s"}`,
-    });
-    setTimeout(() => this.refreshStatus(), 2000);
-    this.setPreviousTransforms(result);
+    const { editCount } = result;
+    this.flashStatus(
+      editCount ? `$(check) ${editCount}` : "$(dash)",
+      editCount ? `Applied ${editCount} edit${editCount === 1 ? "" : "s"}` : "Nothing to transform",
+    );
+    if (editCount) this.setPreviousTransforms(result);
     return result;
   }
 
@@ -387,7 +394,9 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
       return this.updateContext().then(() => undefined);
     }
 
-    this.setStatus({ text: "$(sync~spin) transpiling", tooltip: source });
+    clearTimeout(this.flashTimer);
+    this.flashTimer = undefined;
+    this.setStatus({ text: "$(sync~spin)", tooltip: `Transpiling ${source}` });
     const run = async () => {
       try {
         const ts = loadTypeScript(
@@ -482,37 +491,43 @@ class State extends ExtensionStateBase<typeof EXTENSION_ID, Config> {
     this.refreshStatus();
   }
 
+  private flashTimer?: ReturnType<typeof setTimeout>;
+
+  /** Shows a short result in the status bar item for a moment. */
+  flashStatus(text: string, tooltip: string) {
+    clearTimeout(this.flashTimer);
+    this.setStatus({ text, tooltip });
+    this.flashTimer = setTimeout(() => {
+      this.flashTimer = undefined;
+      this.refreshStatus();
+    }, 2000);
+  }
+
   private refreshStatus() {
-    if (shared.pendingTranspile) return;
-    const src = this.config.transform.src;
-    const transforms = this.transforms;
+    if (shared.pendingTranspile || this.flashTimer) return;
+    const { src, associations } = this.config.transform;
+    const { all, exists, labels } = this.transforms;
+    const hasFile = this.hasTransformsFile;
+    const { cursor, range, ext } = associations;
+    const associated = [...new Set([...cursor, ...range])].filter((l) => labels.includes(l));
 
-    if (!this.hasTransformsFile) {
-      return this.setStatus({
-        reset: true,
-        command: TranspileSource.id,
-        text: "$(warning) no transforms file",
-        tooltip: `${src || `${EXTENSION_ID}.transform.src cannot be resolved without an open folder.`}\n\nClick to create an example transforms file.`,
-      });
-    }
-
-    const { cursor, range, ext } = this.config.transform.associations;
-    const associated = new Set(
-      [...cursor, ...range].filter((label) => transforms.labels.includes(label)),
-    );
-    this.setStatus({
-      reset: true,
-      command: TranspileSource.id,
-      text: transforms.exists
-        ? `${associated.size}/${transforms.all.length}`
-        : "$(warning) no transforms",
-      tooltip: [
-        `${path.basename(src)}: ${transforms.all.length} transforms`,
-        `${associated.size} associated with ${ext ? `.${ext}` : "this"} files${associated.size ? `: ${[...associated].join(", ")}` : ""}`,
+    const tooltip: string[] = [];
+    if (exists) {
+      tooltip.push(
+        `${all.length} transforms`,
+        `${associated.length} associated with ${ext ? `.${ext}` : "this"} files${associated.length ? `: ${associated.join(", ")}` : ""}`,
         "",
-        "Click to transpile again.",
-      ].join("\n"),
-    });
+      );
+    } else if (hasFile) tooltip.push(`No transforms loaded from ${path.basename(src)}`, "");
+
+    if (hasFile) tooltip.push("Click to transpile again.");
+    else if (src) tooltip.push(`No transforms file at ${src}`, "Click to create an example.");
+    else tooltip.push(`"${EXTENSION_ID}.transform.src" cannot be resolved without an open folder.`);
+
+    let text = STATUS_ICON;
+    if (exists) text += ` ${associated.length}/${all.length}`;
+    else if (hasFile) text += " $(warning)";
+    this.setStatus({ command: TranspileSource.id, text, tooltip: tooltip.join("\n") });
   }
 }
 

@@ -717,17 +717,26 @@ suite("features", () => {
     });
 
     test("toggleKeybindings flips between disabled and enabled", async () => {
-      const messages: string[] = [];
-      stubWindow("setStatusBarMessage", (message: string) => {
-        messages.push(message);
-        return new vscode.Disposable(() => {});
-      });
       await run("toggleKeybindings");
+      assert.strictEqual(ext.getStatus().statusBar, "$(keyboard) off");
       await run("toggleKeybindings");
-      assert.deepStrictEqual(messages, [
-        "find-select-transform keybindings disabled",
-        "find-select-transform keybindings enabled",
-      ]);
+      assert.strictEqual(ext.getStatus().statusBar, "$(keyboard) on");
+    });
+
+    test("the status bar shows only an icon without a transforms file", async () => {
+      await setConfig("transform.src", path.join(root, ".vscode", "nope", "transformer.ts"));
+      await ext.transpile();
+      await waitUntil(() => ext.getStatus().statusBar === "$(replace-all)", "icon only", 5000);
+    });
+
+    test("dismissing the quick pick changes nothing and does not warn", async () => {
+      const warnings: string[] = [];
+      stubWindow("showWarningMessage", async (message: string) => void warnings.push(message));
+      stubWindow("showQuickPick", async () => undefined);
+      await open("|hello world");
+      await run("transform.cursorLineWith");
+      assert.strictEqual(text(), "hello world");
+      assert.deepStrictEqual(warnings, []);
     });
 
     test("every contributed command and keybinding has a registered command", async () => {
@@ -824,6 +833,24 @@ suite("features", () => {
       await open("|a\nb\nc\nd");
       await ext.motion("3L");
       assertSelected("a\nb\nc\n");
+    });
+
+    test('"1L" selects only the current line', async () => {
+      await open("a\n|b\nc");
+      await ext.motion("1L");
+      assertSelected("b\n");
+    });
+
+    test("a closing bracket works like its opening one", async () => {
+      await open("foo(b|ar)");
+      await ext.motion(")");
+      assertSelected("bar");
+    });
+
+    test("a quote that is not in the file leaves the cursor alone", async () => {
+      await open("foo |bar");
+      await ext.motion("'");
+      assert.strictEqual(cursorAt(), 4);
     });
 
     test('"line target" selects the element on that line', async () => {
@@ -990,6 +1017,24 @@ suite("features", () => {
         [editor.selection.start.line, editor.selection.start.character],
         [2, 2],
       );
+    });
+
+    test("a leading line number finds a match at the start of that line", async () => {
+      await open("|x\ngg gg");
+      await runTyping("motion.searchFromLine", "2 gg");
+      assert.strictEqual(cursorAt(), 4);
+      assert.strictEqual(editor.selection.start.character, 0);
+    });
+
+    test("searching backward from the start of the file finds nothing", async () => {
+      await open("|foo a foo b");
+      const { box, type } = fakeInputBox();
+      const result = run("motion.searchBackward");
+      await type("fo");
+      assert.strictEqual(cursorAt(), 0);
+      box.hide();
+      await result;
+      await waitUntil(() => box.disposed, "input box disposed on dismissal", 1000);
     });
 
     test("search.jumpInputThreshold waits for that many characters", async () => {

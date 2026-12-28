@@ -59,6 +59,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     getStatus: () => ({
       isReady: !!state.prev.transpile?.js,
       transforms: state.transforms.labels,
+      /** Current text of the status bar item. */
+      statusBar: state.statusBar.text,
       isTranspiling: !!state.pendingTranspile,
       /** True while the jump motion is waiting for input. */
       isJumping: jump.active,

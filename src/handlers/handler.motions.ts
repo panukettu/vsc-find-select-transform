@@ -281,7 +281,7 @@ function handleLine(args: HandleArgs) {
       const targetLine = numbers < 0 ? line - Math.abs(numbers) : line + Math.abs(numbers) - 1;
       return [
         document
-          .lineAt(targetLine > line ? line : line - 1)
+          .lineAt(numbers > 0 ? line : line - 1)
           .rangeIncludingLineBreak.union(document.lineAt(targetLine).rangeIncludingLineBreak),
       ];
     }

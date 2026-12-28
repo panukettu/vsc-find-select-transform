@@ -1,7 +1,7 @@
 {
   "name": "find-select-transform",
   "displayName": "Find Select Transform",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Find, select and transform text with motions and your own TypeScript or RegExp transforms",
   "categories": [
     "Other"

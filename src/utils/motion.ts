@@ -35,7 +35,7 @@ function isStart(str: string): str is keyof typeof bracketMap {
 }
 
 function isEnd(str: string): str is keyof typeof endToStart {
-  return str in Object.keys(endToStart);
+  return str in endToStart;
 }
 
 const getText = (editor: vscode.TextEditor, range: { start: string; end: string }) => {
@@ -145,7 +145,6 @@ export function getRangeOf(
         endIndex = indexOf(end, startIdx);
         if (cursor >= endIndex + end.length) return;
       }
-      if (startIdx < 0 || endIndex < 0) return;
     } else if (isNext || isPrev) {
       const starts = allStarts.filter((_, idx) => idx % 2 === 0);
       const ends = allStarts.filter((_, idx) => idx % 2 !== 0);
@@ -158,6 +157,7 @@ export function getRangeOf(
       endIndex = isNext ? indexOf(start, item + len) : item;
     }
 
+    if (startIdx < 0 || endIndex < 0) return;
     return toMatchingRange([startIdx, endIndex], editor, {
       include: false,
       len,

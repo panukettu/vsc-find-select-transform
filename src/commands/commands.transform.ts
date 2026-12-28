@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import * as vscode from "vscode";
 
 import { EXTENSION_ID } from "../config/config.common";
@@ -34,10 +32,7 @@ export const TranspileSource = new Command(
     const result = await state.transpile({ force: true });
     if (result) {
       const count = state.transforms.all.length;
-      vscode.window.setStatusBarMessage(
-        `Transpiled ${path.basename(result.source)}: ${count} transform${count === 1 ? "" : "s"}`,
-        4000,
-      );
+      state.flashStatus(`$(check) ${count}`, `Transpiled ${result.source}: ${count} transforms`);
     }
   },
   { editor: false },

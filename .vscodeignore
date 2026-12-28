@@ -12,6 +12,10 @@ vsc-extension-quickstart.md
 **/temp/**
 **/test/**
 NOTE.md
+.agents/**
+.claude/**
+.remember/**
+*.config.mts
 util/**
 bunfig.toml
 *.vsix

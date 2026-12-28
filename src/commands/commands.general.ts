@@ -33,10 +33,8 @@ export const DisableKeyBindings = new Command(
   async ({ state }) => {
     const disabled = !state.getContext("keysDisabled");
     await state.setContext("keysDisabled", disabled);
-    vscode.window.setStatusBarMessage(
-      `find-select-transform keybindings ${disabled ? "disabled" : "enabled"}`,
-      3000,
-    );
+    const status = disabled ? "off" : "on";
+    state.flashStatus(`$(keyboard) ${status}`, `Keybindings ${status}`);
   },
   { editor: false },
 );

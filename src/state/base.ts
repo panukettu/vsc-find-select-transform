@@ -34,7 +34,7 @@ export abstract class ExtensionStateBase<Id extends string, Config extends { roo
     this.ctx = ctx;
     this.statusBar = vscode.window.createStatusBarItem(id, vscode.StatusBarAlignment.Left, 0);
     this.statusBar.name = id;
-    this.setStatus(`$(sync~spin) ${id}`);
+    this.setStatus({ text: "$(sync~spin)", tooltip: "Starting" });
 
     ctx.subscriptions.push(this.statusBar, { dispose: () => this.dispose() });
 
@@ -42,24 +42,16 @@ export abstract class ExtensionStateBase<Id extends string, Config extends { roo
     this.createDecorationType("cursor");
   }
 
-  setStatus(args: { text?: string; reset?: boolean; tooltip?: string; command?: any } | string) {
-    let { reset, text, tooltip, command } = typeof args === "string" ? { text: args } : args;
-    if (!text && !tooltip && !command) {
-      return this.statusBar.hide();
-    }
-    if (text) text = `fst: ${text}`;
-    if (reset) {
-      this.statusBar.hide();
-      this.statusBar.command = command ?? undefined;
-      this.statusBar.text = text ?? "";
-      this.statusBar.tooltip = tooltip ?? undefined;
-      return this.statusBar.show();
-    }
-
+  /** Updates the given parts of the status bar item. Keep `text` to an icon and a few characters. */
+  setStatus({ text, tooltip, command }: { text?: string; tooltip?: string; command?: string }) {
     if (text) this.statusBar.text = text;
-    if (tooltip) this.statusBar.tooltip = tooltip;
+    if (tooltip) {
+      this.statusBar.tooltip = tooltip;
+      // Screen readers would otherwise only get the icon.
+      this.statusBar.accessibilityInformation = { label: `${this.id}: ${tooltip}` };
+    }
     if (command) this.statusBar.command = command;
-    return this.statusBar.show();
+    this.statusBar.show();
   }
 
   addDecoration(args: {

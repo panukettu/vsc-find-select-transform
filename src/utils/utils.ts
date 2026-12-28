@@ -20,11 +20,7 @@ export async function quickPickTransforms(
     title: config.title,
   });
 
-  if (!selected?.length) {
-    throw new Warning("No transforms selected.");
-  }
-
-  return selected;
+  return selected ?? [];
 }
 
 export function getInputBox(config?: vscode.InputBoxOptions & { show?: boolean }) {
@@ -39,16 +35,22 @@ export function getInputBox(config?: vscode.InputBoxOptions & { show?: boolean }
       handler: (args: { value: string; inputBox: vscode.InputBox }) => T,
       dispose = true,
     ) {
-      return new Promise<T>((res, reject) => {
+      return new Promise<T | undefined>((res, reject) => {
+        // Dismissed: settle the command and free the box, after the other hide listeners have run.
+        const hidden = inputBox.onDidHide(() => {
+          hidden.dispose();
+          res(undefined);
+          setTimeout(() => inputBox.dispose(), 0);
+        });
         const disposable = inputBox.onDidChangeValue(async (value) => {
           try {
             const result = await handler({ value, inputBox });
             if (result) {
-              if (dispose) this.remove([disposable]);
+              if (dispose) this.remove([hidden, disposable]);
               return res(result);
             }
           } catch (e) {
-            if (dispose) this.remove([disposable]);
+            if (dispose) this.remove([hidden, disposable]);
             console.error(e);
             return reject(e);
           }

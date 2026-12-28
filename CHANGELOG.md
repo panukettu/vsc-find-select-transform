@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.1]
+
+### Changed
+
+- The status bar item is an icon plus `associated/total`, and only the icon without a transforms file. Details are in the tooltip. Results of commands show there briefly instead of as long messages, and the jump status is shorter.
+- Dismissing a "... With" quick pick no longer shows a warning. Without any transforms, the warning is shown right away instead of an empty list.
+
+### Fixed
+
+- Find with a line number (`20 foo`) skipped a match at the very start of that line.
+- Find backward from the start of the file jumped to the end.
+- Closing brackets (`)`, `]`, `}`, `*/`, `-->`) work as motion targets.
+- A quote target in a file without that quote moved the cursor to the start of the file.
+- `1L` selected the previous line as well.
+- Dismissing a motion or find input box left its command pending and leaked the box.
+- In multi-root workspaces, the transforms file follows the workspace folder of the active file.
+- An invalid pattern in `transform.regexp` is reported with the transform's name.
+- The number of applied edits was overwritten in the status bar right away.
+
 ## [0.4.0]
 
 ### Added

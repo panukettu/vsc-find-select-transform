@@ -77,18 +77,14 @@ export const accept = (state: JumpState): JumpStep => {
   return match ? { kind: "jump", match } : { kind: "cancel" };
 };
 
-/** Status text, mirroring panqe's jump pill. */
+const MAX_STATUS_QUERY = 12;
+
+/** Compact status text: `›` (`‹` backward, `»` whole file), the end of the query and the match count. */
 export const statusText = (state: JumpState): string => {
-  const dir =
-    state.mode === "directional"
-      ? state.direction === "forward"
-        ? "t ›"
-        : "T ‹"
-      : state.scope === "full"
-        ? "jump (file) ›"
-        : "jump ›";
-  if (!state.query) return `${dir} type to jump…`;
-  const count =
-    state.matches.length === 0 ? "no match" : `${state.activeIndex + 1}/${state.matches.length}`;
-  return `${dir} ${state.query}  ${count}`;
+  const { direction, mode, scope, query, matches, activeIndex } = state;
+  const arrow =
+    mode === "directional" ? (direction === "forward" ? "›" : "‹") : scope === "full" ? "»" : "›";
+  if (!query) return arrow;
+  const shown = query.length > MAX_STATUS_QUERY ? `…${query.slice(1 - MAX_STATUS_QUERY)}` : query;
+  return `${arrow} ${shown} ${matches.length ? activeIndex + 1 : 0}/${matches.length}`;
 };

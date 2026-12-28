@@ -15,11 +15,12 @@ export function searchWords(args: {
   const { state, editor, text, words, input } = args;
   const { isPrev, isNext } = input;
 
-  const offset = isNext ? args.cursor.offset + 1 : args.cursor.offset;
+  // "20 foo" searches from the start of line 20, so a match right there counts.
+  const offset = isNext && input.line == null ? args.cursor.offset + 1 : args.cursor.offset;
   const config = state.config.motion.search;
 
   const regxp = new RegExp(words.map(escape).join(".*?\\W+?"), "g");
-  const textToSearch = isPrev ? text.slice(0, offset - 1) : text.slice(offset);
+  const textToSearch = isPrev ? text.slice(0, Math.max(0, offset - 1)) : text.slice(offset);
   const matches = [...textToSearch.matchAll(regxp)];
 
   const results = (isPrev ? matches.reverse() : matches).map((m, i) => {
@@ -71,11 +72,11 @@ export function searchWords(args: {
   if (results.length > 0) {
     const slice = config.jumpResultThreshold || results.length;
     results.slice(0, slice).forEach((r, i) => {
-      const hasMore = i === slice - 1 && results.length > config.jumpResultThreshold;
+      const hasMore = i === slice - 1 && results.length > slice;
       state.addDecoration({
         range: r.process().range,
         type: "cursor",
-        iconOrText: hasMore ? "+" + (results.length - config.jumpResultThreshold) : "⇠",
+        iconOrText: hasMore ? "+" + (results.length - slice) : "⇠",
         right: 5,
       });
     });
